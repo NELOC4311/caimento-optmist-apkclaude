@@ -1,0 +1,9 @@
+CAIMENTO OPTIMIST - como gerar o APK
+
+1. Crie uma conta gratuita em github.com e um repositorio novo (botao "New").
+2. Envie todos os arquivos desta pasta, inclusive a pasta oculta .github
+   (no computador, arraste a pasta inteira para a pagina "uploading an existing file").
+3. Abra a aba "Actions", escolha "Gerar APK" e toque em "Run workflow".
+4. Em uns 5 a 10 minutos, abra a execucao concluida e baixe "caimento-optimist-apk" (zip).
+5. Descompacte, passe o app-debug.apk para o celular e instale
+   (permita "instalar apps de fontes desconhecidas" quando o Android pedir).
