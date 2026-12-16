@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caimento do Optimist</title>
+<style>
+:root{--bg:#f3f7f8;--card:#fff;--ink:#0d2a35;--mute:#5d7580;--line:#d3e0e4;--accent:#0b6e8a;--accent-ink:#fff;--good:#1c7f4f;--mid:#a86a00;--rev:#b3361f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1b22;--card:#10272f;--ink:#e6f1f4;--mute:#8aa5af;--line:#1f3f4a;--accent:#4fc1de;--accent-ink:#04202a;--good:#55c88d;--mid:#e5a73c;--rev:#ef7d68}}
+:root[data-theme="dark"]{--bg:#0a1b22;--card:#10272f;--ink:#e6f1f4;--mute:#8aa5af;--line:#1f3f4a;--accent:#4fc1de;--accent-ink:#04202a;--good:#55c88d;--mid:#e5a73c;--rev:#ef7d68}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Trebuchet MS",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font:700 1.5rem/1.2 Georgia,"Times New Roman",serif;margin:8px 0 2px}
+.sub{color:var(--mute);margin:0 0 14px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:.9rem;color:var(--mute);margin:10px 0 4px}
+input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:10px 4px;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:currentColor;font-weight:700}
+.seg .b[aria-pressed="true"]{color:var(--good)}.seg .m[aria-pressed="true"]{color:var(--mid)}.seg .r[aria-pressed="true"]{color:var(--rev)}
+.save{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:700 1rem inherit;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:.85rem;color:var(--mute);font-weight:600}
+.tag{font-weight:700}.tag.b{color:var(--good)}.tag.m{color:var(--mid)}.tag.r{color:var(--rev)}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:1.1rem}
+.empty{color:var(--mute);text-align:center;padding:18px 8px}
+details{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px;padding:2px 14px}
+summary{cursor:pointer;padding:12px 0;font-weight:700}
+.wind{margin:8px 0 12px}.wind h3{margin:0 0 4px;font-size:.95rem;color:var(--accent)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Caimento do Optimist</h1>
+<p class="sub" id="hoje"></p>
+<div class="tabs" role="tablist">
+<button role="tab" id="t1" aria-selected="true">Hoje</button>
+<button role="tab" id="t2" aria-selected="false">Locais</button>
+</div>
+
+<section id="v1">
+<div class="card">
+<div class="row">
+<div><label for="cai">Caimento</label><input id="cai" type="number" inputmode="decimal" placeholder="177"></div>
+<div><label for="ven">Vento (nós)</label><input id="ven" type="number" inputmode="decimal" placeholder="10"></div>
+</div>
+<label for="loc">Local</label>
+<input id="loc" list="locs" placeholder="Aratu" autocomplete="off">
+<datalist id="locs"></datalist>
+<label>Como foi?</label>
+<div class="seg" id="seg">
+<button class="b" data-v="Bom" aria-pressed="false">Bom</button>
+<button class="m" data-v="Médio" aria-pressed="false">Médio</button>
+<button class="r" data-v="Revisar" aria-pressed="false">Revisar</button>
+</div>
+<button class="save" id="save">Anotar</button>
+<div id="msg" class="sub" role="status"></div>
+</div>
+<div class="card scroll">
+<table><thead><tr><th>Caimento</th><th>Vento</th><th>Local</th><th>Avaliação</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<div class="empty" id="vazio">Nenhuma anotação hoje. Preencha acima e toque em Anotar.</div>
+</div>
+</section>
+
+<section id="v2" hidden></section>
+</main>
+<script>
+(function(){
+var KEY="caimento-optimist-v1",data=[],sel="";
+function load(){try{var r=localStorage.getItem(KEY);if(r)data=JSON.parse(r)||[]}catch(e){data=[]}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){$("msg").textContent="Não deu para salvar neste navegador."}}
+function $(i){return document.getElementById(i)}
+function norm(s){return s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function iso(d){var o=d.getTimezoneOffset();return new Date(d.getTime()-o*60000).toISOString().slice(0,10)}
+function cls(a){return a==="Bom"?"b":a==="Médio"?"m":"r"}
+function fmtDate(s){var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+var today=iso(new Date());
+$("hoje").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+function render(){
+var t=data.filter(function(e){return e.d===today});
+$("rows").innerHTML=t.map(function(e){return "<tr><td><b>"+esc(e.c)+"</b></td><td>"+esc(e.v)+" nós</td><td>"+esc(e.l)+"</td><td class='tag "+cls(e.a)+"'>"+e.a+"</td><td><button class='x' data-id='"+e.id+"' aria-label='Apagar'>×</button></td></tr>"}).join("");
+$("vazio").hidden=t.length>0;
+var seen={},opts="";data.forEach(function(e){var k=norm(e.l);if(!seen[k]){seen[k]=1;opts+="<option value='"+esc(e.l)+"'>"}});
+$("locs").innerHTML=opts;
+renderLocais();
+}
+function renderLocais(){
+var g={},names={};
+data.forEach(function(e){var k=norm(e.l);names[k]=names[k]||e.l;(g[k]=g[k]||[]).push(e)});
+var keys=Object.keys(g).sort();
+if(!keys.length){$("v2").innerHTML="<div class='empty'>As pastas por local aparecem aqui depois da primeira anotação.</div>";return}
+$("v2").innerHTML=keys.map(function(k,i){
+var w={};g[k].forEach(function(e){(w[e.v]=w[e.v]||[]).push(e)});
+var ws=Object.keys(w).sort(function(a,b){return a-b});
+return "<details"+(keys.length===1?" open":"")+"><summary>"+esc(names[k])+" ("+g[k].length+")</summary>"+ws.map(function(v){
+return "<div class='wind'><h3>Vento de "+esc(v)+" nós</h3><table><tbody>"+w[v].sort(function(a,b){return a.d<b.d?1:-1}).map(function(e){return "<tr><td><b>"+esc(e.c)+"</b></td><td class='tag "+cls(e.a)+"'>"+e.a+"</td><td>"+fmtDate(e.d)+"</td></tr>"}).join("")+"</tbody></table></div>"}).join("")+"</details>"}).join("");
+}
+$("seg").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;sel=b.dataset.v;[].forEach.call($("seg").children,function(x){x.setAttribute("aria-pressed",x===b)})});
+$("save").addEventListener("click",function(){
+var c=$("cai").value.trim(),v=$("ven").value.trim(),l=$("loc").value.trim();
+if(!c||!v||!l||!sel){$("msg").textContent="Preencha caimento, vento, local e como foi.";return}
+var existing=data.filter(function(e){return norm(e.l)===norm(l)})[0];
+data.push({id:Date.now()+"",d:today,c:c,v:v,l:existing?existing.l:l,a:sel});
+persist();$("msg").textContent="Anotado em "+(existing?existing.l:l)+".";
+$("cai").value="";$("ven").value="";sel="";[].forEach.call($("seg").children,function(x){x.setAttribute("aria-pressed","false")});
+render();
+});
+$("rows").addEventListener("click",function(ev){var b=ev.target.closest(".x");if(!b)return;data=data.filter(function(e){return e.id!==b.dataset.id});persist();render()});
+function tab(n){$("v1").hidden=n!==1;$("v2").hidden=n!==2;$("t1").setAttribute("aria-selected",n===1);$("t2").setAttribute("aria-selected",n===2)}
+$("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
+load();render();
+})();
+</script>
+</body>
+</html>
